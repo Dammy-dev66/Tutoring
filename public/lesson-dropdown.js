@@ -52,44 +52,69 @@
     }
   };
 
-  function closeAllDropdowns() {
-    document.querySelectorAll(".fb-book-dropdown.is-open").forEach(function (dd) {
-      dd.classList.remove("is-open");
-    });
+  var overlay = document.getElementById("fbBookModalOverlay");
+  var subjectHeading = overlay ? overlay.querySelector("#fbBookModalSubject") : null;
+  var closeBtn = overlay ? overlay.querySelector(".fb-book-modal-close") : null;
+  var cancelBtn = overlay ? overlay.querySelector(".fb-book-modal-cancel") : null;
+  var currentSubject = null;
+
+  function openModal(subject) {
+    currentSubject = subject;
+    if (subjectHeading) {
+      subjectHeading.textContent = subject;
+    }
+    overlay.classList.add("is-open");
+  }
+
+  function closeModal() {
+    overlay.classList.remove("is-open");
+    currentSubject = null;
   }
 
   function init() {
+    if (!overlay) {
+      return;
+    }
+
     document.querySelectorAll(".fb-book-link").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var wrap = btn.closest(".fb-book-wrap");
-        var dropdown = wrap.querySelector(".fb-book-dropdown");
-        var willOpen = !dropdown.classList.contains("is-open");
-        closeAllDropdowns();
-        if (willOpen) {
-          dropdown.classList.add("is-open");
-        }
+        openModal(btn.getAttribute("data-subject"));
       });
     });
 
-    document.querySelectorAll(".fb-price-btn").forEach(function (btn) {
+    if (closeBtn) {
+      closeBtn.addEventListener("click", closeModal);
+    }
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", closeModal);
+    }
+
+    overlay.addEventListener("click", function (e) {
+      if (e.target === overlay) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && overlay.classList.contains("is-open")) {
+        closeModal();
+      }
+    });
+
+    overlay.querySelectorAll(".fb-price-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var wrap = btn.closest(".fb-book-wrap");
-        var subject = wrap.getAttribute("data-subject");
+        if (!currentSubject) {
+          return;
+        }
         var type = btn.getAttribute("data-type");
         var size = btn.getAttribute("data-size");
-        var entry = bookingLinks[subject];
+        var entry = bookingLinks[currentSubject];
         var url = entry ? entry[type + ":" + size] : null;
         if (url) {
           window.open(url, "_blank", "noopener");
         }
-        wrap.querySelector(".fb-book-dropdown").classList.remove("is-open");
+        closeModal();
       });
-    });
-
-    document.addEventListener("click", function (e) {
-      if (!e.target.closest(".fb-book-wrap")) {
-        closeAllDropdowns();
-      }
     });
   }
 
